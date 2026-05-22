@@ -1,78 +1,175 @@
-import firebase_admin
-from firebase_admin import credentials, db
-from datetime import datetime, timezone
 import os
+import uuid
+from datetime import datetime, timezone
+
+import firebase_admin
 from dotenv import load_dotenv
+from firebase_admin import credentials, db
+
 
 load_dotenv()
 
 
 class FirebaseService:
     _initialized = False
+    _mock_store = {}
 
     def __init__(self):
-        if not FirebaseService._initialized and not firebase_admin._apps:
-            try:
-                cred_path = os.path.join(
-                    os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
-                    "firebase_config",
-                    "serviceAccountKey.json"
-                )
-                if os.path.exists(cred_path):
-                    cred = credentials.Certificate(cred_path)
-                    firebase_admin.initialize_app(cred, {
-                        'databaseURL': os.getenv("FIREBASE_DATABASE_URL", "")
-                    })
-                    FirebaseService._initialized = True
+        if FirebaseService._initialized or firebase_admin._apps:
+            FirebaseService._initialized = True
+            return
+
+        try:
+            cred_path = os.path.join(
+                os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                "firebase_config",
+                "serviceAccountKey.json",
+            )
+            database_url = os.getenv("FIREBASE_DATABASE_URL", "").strip()
+
+            if os.path.exists(cred_path) and database_url:
+                # Check if the key file is a placeholder template
+                with open(cred_path, "r") as f:
+                    key_content = f.read()
+                if "YOUR_FIREBASE_PROJECT_ID" in key_content or "YOUR_PRIVATE_KEY_HERE" in key_content:
+                    print(
+                        "INFO: Firebase service account is a placeholder template. Running in MOCK mode."
+                    )
+                    print(
+                        "      To enable real Firebase, replace firebase_config/serviceAccountKey.json with your real key."
+                    )
                 else:
-                    print(f"WARNING: Firebase credentials not found at {cred_path}")
-                    print("Firebase features will be disabled. Place serviceAccountKey.json in firebase_config/")
-            except Exception as e:
-                print(f"WARNING: Firebase initialization failed: {e}")
+                    cred = credentials.Certificate(cred_path)
+                    firebase_admin.initialize_app(cred, {"databaseURL": database_url})
+                    FirebaseService._initialized = True
+            else:
+                print(
+                    "WARNING: Firebase disabled. Missing service account file or FIREBASE_DATABASE_URL."
+                )
+        except Exception as error:
+            print(f"WARNING: Firebase initialization failed: {error}. Running in MOCK mode.")
 
     @property
-    def _is_connected(self):
+    def _is_connected(self) -> bool:
         return bool(firebase_admin._apps)
+
+    @property
+    def diagnostics(self) -> dict:
+        cred_path = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            "firebase_config",
+            "serviceAccountKey.json",
+        )
+        return {
+            "connected": self._is_connected,
+            "mode": "realtime" if self._is_connected else "mock",
+            "database_url_configured": bool(os.getenv("FIREBASE_DATABASE_URL", "").strip()),
+            "service_account_file_exists": os.path.exists(cred_path),
+        }
 
     def set(self, path: str, value):
         if not self._is_connected:
             print(f"[Firebase MOCK] SET {path}")
+            self._mock_set(path, value)
             return
-        db.reference(path).set(value)
+        try:
+            db.reference(path).set(value)
+        except Exception as e:
+            print(f"[Firebase RTD ERROR] SET {path}: {e} — falling back to mock")
+            self._mock_set(path, value)
 
     def update(self, path: str, value: dict):
         if not self._is_connected:
             print(f"[Firebase MOCK] UPDATE {path}")
+            self._mock_update(path, value)
             return
-        db.reference(path).update(value)
+        try:
+            db.reference(path).update(value)
+        except Exception as e:
+            print(f"[Firebase RTD ERROR] UPDATE {path}: {e} — falling back to mock")
+            self._mock_update(path, value)
 
     def get(self, path: str):
         if not self._is_connected:
             print(f"[Firebase MOCK] GET {path}")
-            return None
-        return db.reference(path).get()
+            return self._mock_get(path)
+        try:
+            return db.reference(path).get()
+        except Exception as e:
+            print(f"[Firebase RTD ERROR] GET {path}: {e} — falling back to mock")
+            return self._mock_get(path)
 
     def push(self, path: str, value: dict):
         if not self._is_connected:
             print(f"[Firebase MOCK] PUSH {path}")
-            return None
-        return db.reference(path).push(value)
+            key = f"mock_{uuid.uuid4().hex[:8]}"
+            current = self._mock_get(path) or {}
+            if not isinstance(current, dict):
+                current = {}
+            current[key] = value
+            self._mock_set(path, current)
+            return {"key": key}
+        try:
+            return db.reference(path).push(value)
+        except Exception as e:
+            print(f"[Firebase RTD ERROR] PUSH {path}: {e} — falling back to mock")
+            key = f"mock_{uuid.uuid4().hex[:8]}"
+            current = self._mock_get(path) or {}
+            if not isinstance(current, dict):
+                current = {}
+            current[key] = value
+            self._mock_set(path, current)
+            return {"key": key}
+
+    def _path_parts(self, path: str):
+        cleaned = path.strip("/")
+        return [part for part in cleaned.split("/") if part] if cleaned else []
+
+    def _mock_set(self, path: str, value):
+        parts = self._path_parts(path)
+        if not parts:
+            FirebaseService._mock_store = value if isinstance(value, dict) else {}
+            return
+
+        node = FirebaseService._mock_store
+        for part in parts[:-1]:
+            child = node.get(part)
+            if not isinstance(child, dict):
+                child = {}
+                node[part] = child
+            node = child
+        node[parts[-1]] = value
+
+    def _mock_get(self, path: str):
+        parts = self._path_parts(path)
+        node = FirebaseService._mock_store
+        for part in parts:
+            if not isinstance(node, dict) or part not in node:
+                return None
+            node = node[part]
+        return node
+
+    def _mock_update(self, path: str, value: dict):
+        current = self._mock_get(path)
+        if not isinstance(current, dict):
+            current = {}
+        current.update(value)
+        self._mock_set(path, current)
 
     def reset_to_baseline(self):
-        """Resets entire database to clean monitoring state."""
         now = datetime.now(timezone.utc).isoformat()
         baseline = {
             "system_state": {
                 "mode": "monitoring",
                 "last_updated": now,
                 "active_crisis_count": 0,
-                "signal_ingestion_active": True
+                "signal_ingestion_active": True,
             },
             "active_crises": {},
             "units": {
                 "1122-ISB-01": {
                     "unit_id": "1122-ISB-01",
-                    "name": "Rescue 1122 — Alpha Team",
+                    "name": "Rescue 1122 - Alpha Team",
                     "type": "general_rescue",
                     "status": "available",
                     "base_lat": 33.7294,
@@ -82,11 +179,11 @@ class FirebaseService:
                     "destination": None,
                     "eta_minutes": None,
                     "assigned_crisis_id": None,
-                    "last_updated": now
+                    "last_updated": now,
                 },
                 "1122-ISB-02": {
                     "unit_id": "1122-ISB-02",
-                    "name": "Rescue 1122 — Bravo Team",
+                    "name": "Rescue 1122 - Bravo Team",
                     "type": "medical",
                     "status": "available",
                     "base_lat": 33.6938,
@@ -96,11 +193,11 @@ class FirebaseService:
                     "destination": None,
                     "eta_minutes": None,
                     "assigned_crisis_id": None,
-                    "last_updated": now
+                    "last_updated": now,
                 },
                 "1122-ISB-03": {
                     "unit_id": "1122-ISB-03",
-                    "name": "Rescue 1122 — Charlie Team",
+                    "name": "Rescue 1122 - Charlie Team",
                     "type": "fire",
                     "status": "available",
                     "base_lat": 33.6611,
@@ -110,11 +207,11 @@ class FirebaseService:
                     "destination": None,
                     "eta_minutes": None,
                     "assigned_crisis_id": None,
-                    "last_updated": now
+                    "last_updated": now,
                 },
                 "1122-ISB-04": {
                     "unit_id": "1122-ISB-04",
-                    "name": "Rescue 1122 — Delta Team (Flood)",
+                    "name": "Rescue 1122 - Delta Team (Flood)",
                     "type": "flood_rescue",
                     "status": "available",
                     "base_lat": 33.6701,
@@ -124,11 +221,11 @@ class FirebaseService:
                     "destination": None,
                     "eta_minutes": None,
                     "assigned_crisis_id": None,
-                    "last_updated": now
+                    "last_updated": now,
                 },
                 "pdma-team-01": {
                     "unit_id": "pdma-team-01",
-                    "name": "PDMA Assessment Team — Islamabad",
+                    "name": "PDMA Assessment Team - Islamabad",
                     "type": "pdma_assessment",
                     "status": "standby",
                     "base_lat": 33.7215,
@@ -138,11 +235,13 @@ class FirebaseService:
                     "destination": None,
                     "eta_minutes": None,
                     "assigned_crisis_id": None,
-                    "last_updated": now
-                }
+                    "last_updated": now,
+                },
             },
             "alerts": {},
             "routes": {"active_reroutes": {}},
+            "dispatch_tickets": {},
+            "monitoring_cycles": {},
             "agent_logs": {},
             "signal_feed": {"recent_signals": {}},
             "outcome_metrics": {
@@ -150,17 +249,17 @@ class FirebaseService:
                     "congestion_level": 20,
                     "units_available": 5,
                     "alerts_active": 0,
-                    "estimated_stranded_vehicles": 0
+                    "estimated_stranded_vehicles": 0,
                 },
                 "after": {
                     "congestion_level": 20,
                     "units_available": 5,
                     "alerts_active": 0,
-                    "estimated_stranded_vehicles": 0
+                    "estimated_stranded_vehicles": 0,
                 },
                 "resolution_time_minutes": 0,
-                "last_updated": now
-            }
+                "last_updated": now,
+            },
         }
         self.set("/", baseline)
         return baseline

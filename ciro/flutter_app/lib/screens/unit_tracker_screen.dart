@@ -68,7 +68,7 @@ class UnitTrackerScreen extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(color: AppColors.bgCard, borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: unit.status == 'dispatched' ? AppColors.statusDispatched.withOpacity(0.4) : AppColors.borderSubtle)),
+        border: Border.all(color: unit.status == 'dispatched' ? AppColors.statusDispatched.withValues(alpha: 0.4) : AppColors.borderSubtle)),
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Text(unit.typeIcon, style: const TextStyle(fontSize: 36)),
@@ -78,7 +78,7 @@ class UnitTrackerScreen extends ConsumerWidget {
             Text('ID: ${unit.unitId}', style: GoogleFonts.jetBrainsMono(fontSize: 10, color: AppColors.textTertiary)),
           ])),
           Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-            decoration: BoxDecoration(color: unit.statusColor.withOpacity(0.15), borderRadius: BorderRadius.circular(8), border: Border.all(color: unit.statusColor)),
+            decoration: BoxDecoration(color: unit.statusColor.withValues(alpha: 0.15), borderRadius: BorderRadius.circular(8), border: Border.all(color: unit.statusColor)),
             child: Row(mainAxisSize: MainAxisSize.min, children: [
               Container(width: 8, height: 8, decoration: BoxDecoration(shape: BoxShape.circle, color: unit.statusColor)),
               const SizedBox(width: 6),
@@ -119,7 +119,7 @@ class UnitTrackerScreen extends ConsumerWidget {
 
   Widget _infoChip(String text, {Color color = AppColors.textSecondary}) {
     return Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-      decoration: BoxDecoration(color: color.withOpacity(0.1), borderRadius: BorderRadius.circular(6), border: Border.all(color: color.withOpacity(0.3))),
+      decoration: BoxDecoration(color: color.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(6), border: Border.all(color: color.withValues(alpha: 0.3))),
       child: Text(text, style: GoogleFonts.inter(fontSize: 10, color: color, fontWeight: FontWeight.w500)));
   }
 }

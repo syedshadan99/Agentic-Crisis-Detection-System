@@ -4,7 +4,6 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../core/constants.dart';
 import '../providers/crisis_provider.dart';
-import '../models/crisis_model.dart';
 
 class CrisisDetailScreen extends ConsumerWidget {
   final String crisisId;
@@ -27,8 +26,8 @@ class CrisisDetailScreen extends ConsumerWidget {
           return SingleChildScrollView(padding: const EdgeInsets.all(16), child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             // Header
             Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(
-              gradient: LinearGradient(colors: [crisis.severityColor.withOpacity(0.1), AppColors.bgCard]),
-              borderRadius: BorderRadius.circular(16), border: Border.all(color: crisis.severityColor.withOpacity(0.4))),
+              gradient: LinearGradient(colors: [crisis.severityColor.withValues(alpha: 0.1), AppColors.bgCard]),
+              borderRadius: BorderRadius.circular(16), border: Border.all(color: crisis.severityColor.withValues(alpha: 0.4))),
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Row(children: [
                   Text(crisis.crisisTypeIcon, style: const TextStyle(fontSize: 32)),
@@ -61,7 +60,7 @@ class CrisisDetailScreen extends ConsumerWidget {
             Text('IMPACT ASSESSMENT', style: GoogleFonts.spaceGrotesk(fontSize: 16, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
             const SizedBox(height: 10),
             Wrap(spacing: 8, runSpacing: 8, children: [
-              ...crisis.roadsBlocked.map((r) => Chip(label: Text(r, style: const TextStyle(fontSize: 11)), backgroundColor: AppColors.severityCritical.withOpacity(0.2),
+              ...crisis.roadsBlocked.map((r) => Chip(label: Text(r, style: const TextStyle(fontSize: 11)), backgroundColor: AppColors.severityCritical.withValues(alpha: 0.2),
                 side: const BorderSide(color: AppColors.severityCritical), labelStyle: const TextStyle(color: AppColors.textPrimary))),
             ]),
             const SizedBox(height: 20),

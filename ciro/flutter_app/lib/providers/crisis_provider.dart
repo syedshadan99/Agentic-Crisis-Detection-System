@@ -1,10 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../services/firebase_service.dart';
+import '../services/api_service.dart';
 import '../models/crisis_model.dart';
 import '../models/unit_model.dart';
 import '../models/alert_model.dart';
 
+// ── Core Service Providers ──────────────────────────────────────
 final firebaseServiceProvider = Provider<FirebaseService>((ref) => FirebaseService());
+final apiServiceProvider = Provider<ApiService>((ref) => ApiService());
+
+// ── Firebase Realtime Stream Providers ──────────────────────────
 
 final activeCrisesProvider = StreamProvider<List<CrisisModel>>((ref) {
   return ref.watch(firebaseServiceProvider).watchActiveCrises();
@@ -32,4 +37,16 @@ final outcomeMetricsProvider = StreamProvider<Map<String, dynamic>>((ref) {
 
 final activeReroutesProvider = StreamProvider<List<Map<String, dynamic>>>((ref) {
   return ref.watch(firebaseServiceProvider).watchActiveReroutes();
+});
+
+// ── Backend API State Providers ─────────────────────────────────
+
+/// Tracks whether the backend server is reachable.
+final backendStatusProvider = FutureProvider<bool>((ref) async {
+  return ref.watch(apiServiceProvider).isBackendReachable();
+});
+
+/// Fetches the list of available scenarios from the backend.
+final scenariosProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ref.watch(apiServiceProvider).listScenarios();
 });

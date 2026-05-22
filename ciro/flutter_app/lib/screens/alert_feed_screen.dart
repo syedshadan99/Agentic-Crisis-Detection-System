@@ -32,11 +32,13 @@ class AlertFeedScreen extends ConsumerWidget {
         loading: () => const Center(child: CircularProgressIndicator(color: AppColors.accentBlue)),
         error: (e, _) => Center(child: Text('Error: $e')),
         data: (alerts) {
-          if (alerts.isEmpty) return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+          if (alerts.isEmpty) {
+            return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
             const Icon(Icons.notifications_none, size: 64, color: AppColors.textTertiary),
             const SizedBox(height: 12),
             Text('No Active Alerts', style: GoogleFonts.inter(fontSize: 16, color: AppColors.textSecondary)),
           ]));
+          }
           return ListView.builder(
             padding: const EdgeInsets.all(16),
             itemCount: alerts.length,
@@ -52,7 +54,7 @@ class AlertFeedScreen extends ConsumerWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: alert.acknowledged ? AppColors.bgCard.withOpacity(0.6) : AppColors.bgCard,
+        color: alert.acknowledged ? AppColors.bgCard.withValues(alpha: 0.6) : AppColors.bgCard,
         borderRadius: BorderRadius.circular(16),
         border: Border(left: BorderSide(color: severityColor, width: 4)),
       ),

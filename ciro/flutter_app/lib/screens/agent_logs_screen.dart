@@ -27,10 +27,12 @@ class _AgentLogsScreenState extends ConsumerState<AgentLogsScreen> {
           const SizedBox(width: 10),
           systemAsync.whenOrNull(data: (state) {
             final mode = state['mode'] ?? 'monitoring';
-            if (mode == 'crisis_active') return Container(
+            if (mode == 'crisis_active') {
+              return Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-              decoration: BoxDecoration(color: AppColors.severityCritical.withOpacity(0.2), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.severityCritical)),
+              decoration: BoxDecoration(color: AppColors.severityCritical.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(8), border: Border.all(color: AppColors.severityCritical)),
               child: Text('PIPELINE ACTIVE', style: GoogleFonts.jetBrainsMono(fontSize: 9, color: AppColors.severityCritical, fontWeight: FontWeight.w600)));
+            }
             return null;
           }) ?? const SizedBox(),
         ]),
@@ -46,7 +48,7 @@ class _AgentLogsScreenState extends ConsumerState<AgentLogsScreen> {
                 onTap: () => setState(() => _filter = agent),
                 child: Container(margin: const EdgeInsets.only(right: 8), padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                   decoration: BoxDecoration(
-                    color: isActive ? color.withOpacity(0.2) : Colors.transparent,
+                    color: isActive ? color.withValues(alpha: 0.2) : Colors.transparent,
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: isActive ? color : AppColors.borderSubtle)),
                   child: Text(agent, style: GoogleFonts.inter(fontSize: 12, color: isActive ? color : AppColors.textSecondary, fontWeight: isActive ? FontWeight.w600 : FontWeight.w400)),
@@ -61,13 +63,15 @@ class _AgentLogsScreenState extends ConsumerState<AgentLogsScreen> {
           error: (e, _) => Center(child: Text('Error: $e')),
           data: (logs) {
             final filtered = _filter == 'ALL' ? logs : logs.where((l) => l['agent'] == _filter).toList();
-            if (filtered.isEmpty) return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
-              const Icon(Icons.terminal, size: 64, color: AppColors.textTertiary),
-              const SizedBox(height: 12),
-              Text('No Agent Logs', style: GoogleFonts.inter(fontSize: 16, color: AppColors.textSecondary)),
-              const SizedBox(height: 4),
-              Text('Run the Antigravity pipeline to generate logs', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textTertiary)),
-            ]));
+            if (filtered.isEmpty) {
+              return Center(child: Column(mainAxisAlignment: MainAxisAlignment.center, children: [
+                const Icon(Icons.terminal, size: 64, color: AppColors.textTertiary),
+                const SizedBox(height: 12),
+                Text('No Agent Logs', style: GoogleFonts.inter(fontSize: 16, color: AppColors.textSecondary)),
+                const SizedBox(height: 4),
+                Text('Run the Antigravity pipeline to generate logs', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textTertiary)),
+              ]));
+            }
             return ListView.builder(
               padding: const EdgeInsets.all(16), itemCount: filtered.length,
               itemBuilder: (ctx, i) => _buildLogEntry(filtered[i]).animate().fadeIn(delay: (i * 80).ms, duration: 250.ms),
@@ -93,7 +97,7 @@ class _AgentLogsScreenState extends ConsumerState<AgentLogsScreen> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
         Row(children: [
           Container(padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-            decoration: BoxDecoration(color: color.withOpacity(0.2), borderRadius: BorderRadius.circular(6)),
+            decoration: BoxDecoration(color: color.withValues(alpha: 0.2), borderRadius: BorderRadius.circular(6)),
             child: Text(agent.toUpperCase(), style: GoogleFonts.jetBrainsMono(fontSize: 10, color: color, fontWeight: FontWeight.w700))),
           const Spacer(),
           Text(_formatTimestamp(timestamp), style: GoogleFonts.jetBrainsMono(fontSize: 10, color: AppColors.textTertiary)),

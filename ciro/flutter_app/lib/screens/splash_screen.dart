@@ -48,7 +48,7 @@ class _SplashScreenState extends State<SplashScreen> {
                 .animate().fadeIn(delay: 900.ms, duration: 500.ms),
             const SizedBox(height: 48),
             Container(width: 80, height: 80,
-              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accentBlue.withOpacity(0.3), width: 2)),
+              decoration: BoxDecoration(shape: BoxShape.circle, border: Border.all(color: AppColors.accentBlue.withValues(alpha: 0.3), width: 2)),
               child: const Center(child: Icon(Icons.radar, color: AppColors.accentBlue, size: 32)),
             ).animate(onPlay: (c) => c.repeat()).scale(begin: const Offset(0.9, 0.9), end: const Offset(1.1, 1.1), duration: 1200.ms).then().scale(begin: const Offset(1.1, 1.1), end: const Offset(0.9, 0.9), duration: 1200.ms),
             const SizedBox(height: 48),

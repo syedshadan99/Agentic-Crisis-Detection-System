@@ -1,10 +1,8 @@
-import 'dart:convert';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_fonts/google_fonts.dart';
-import 'package:http/http.dart' as http;
 import 'package:shimmer/shimmer.dart';
 import '../core/constants.dart';
 import '../providers/crisis_provider.dart';
@@ -34,7 +32,7 @@ class DashboardScreen extends ConsumerWidget {
               return Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
-                  color: isActive ? AppColors.severityCritical.withOpacity(0.2) : AppColors.accentBlue.withOpacity(0.15),
+                  color: isActive ? AppColors.severityCritical.withValues(alpha: 0.2) : AppColors.accentBlue.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(8),
                   border: Border.all(color: isActive ? AppColors.severityCritical : AppColors.accentBlue, width: 1),
                 ),
@@ -115,7 +113,7 @@ class DashboardScreen extends ConsumerWidget {
         backgroundColor: AppColors.severityCritical,
         icon: const Icon(Icons.bolt, color: Colors.white),
         label: Text('TRIGGER', style: GoogleFonts.spaceGrotesk(fontWeight: FontWeight.w700, color: Colors.white)),
-        onPressed: () => _showScenarioSheet(context),
+        onPressed: () => _showScenarioSheet(context, ref),
       ),
       bottomNavigationBar: BottomNavigationBar(
         type: BottomNavigationBarType.fixed,
@@ -161,16 +159,16 @@ class DashboardScreen extends ConsumerWidget {
       width: double.infinity, padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
       decoration: BoxDecoration(
         gradient: LinearGradient(colors: isActive
-            ? [AppColors.severityCritical.withOpacity(0.2), AppColors.severityCritical.withOpacity(0.05)]
-            : [AppColors.accentBlue.withOpacity(0.15), AppColors.accentBlue.withOpacity(0.05)]),
+            ? [AppColors.severityCritical.withValues(alpha: 0.2), AppColors.severityCritical.withValues(alpha: 0.05)]
+            : [AppColors.accentBlue.withValues(alpha: 0.15), AppColors.accentBlue.withValues(alpha: 0.05)]),
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: isActive ? AppColors.severityCritical.withOpacity(0.5) : AppColors.accentBlue.withOpacity(0.3)),
+        border: Border.all(color: isActive ? AppColors.severityCritical.withValues(alpha: 0.5) : AppColors.accentBlue.withValues(alpha: 0.3)),
       ),
       child: Row(children: [
         Icon(isActive ? Icons.warning_rounded : Icons.shield, color: isActive ? AppColors.severityCritical : AppColors.accentBlue, size: 20),
         const SizedBox(width: 10),
-        Text(isActive ? 'CRISIS ACTIVE — RESPONSE IN PROGRESS' : 'ALL SYSTEMS MONITORING — NO ACTIVE THREATS',
-          style: GoogleFonts.jetBrainsMono(fontSize: 11, color: isActive ? AppColors.severityCritical : AppColors.accentBlue, fontWeight: FontWeight.w600)),
+        Expanded(child: Text(isActive ? 'CRISIS ACTIVE — RESPONSE IN PROGRESS' : 'ALL SYSTEMS MONITORING — NO ACTIVE THREATS',
+          style: GoogleFonts.jetBrainsMono(fontSize: 11, color: isActive ? AppColors.severityCritical : AppColors.accentBlue, fontWeight: FontWeight.w600))),
       ]),
     );
   }
@@ -178,7 +176,7 @@ class DashboardScreen extends ConsumerWidget {
   Widget _buildAllClear() {
     return Container(
       width: double.infinity, padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(color: AppColors.bgCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.statusAvailable.withOpacity(0.3))),
+      decoration: BoxDecoration(color: AppColors.bgCard, borderRadius: BorderRadius.circular(16), border: Border.all(color: AppColors.statusAvailable.withValues(alpha: 0.3))),
       child: Column(children: [
         const Icon(Icons.check_circle, color: AppColors.statusAvailable, size: 48),
         const SizedBox(height: 12),
@@ -196,9 +194,9 @@ class DashboardScreen extends ConsumerWidget {
         width: double.infinity, margin: const EdgeInsets.only(bottom: 12), padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight,
-            colors: [crisis.severityColor.withOpacity(0.08), AppColors.bgCard]),
+            colors: [crisis.severityColor.withValues(alpha: 0.08), AppColors.bgCard]),
           borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: crisis.severityColor.withOpacity(0.4), width: 1.5),
+          border: Border.all(color: crisis.severityColor.withValues(alpha: 0.4), width: 1.5),
         ),
         child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Row(children: [
@@ -228,7 +226,7 @@ class DashboardScreen extends ConsumerWidget {
           const SizedBox(height: 10),
           Container(
             padding: const EdgeInsets.all(10),
-            decoration: BoxDecoration(color: AppColors.bgElevated, borderRadius: BorderRadius.circular(8), border: Border(left: BorderSide(color: AppColors.accentCyan, width: 3))),
+            decoration: BoxDecoration(color: AppColors.bgElevated, borderRadius: BorderRadius.circular(8), border: const Border(left: BorderSide(color: AppColors.accentCyan, width: 3))),
             child: Text('🤖 ${crisis.reasoningSummary}', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textSecondary, fontStyle: FontStyle.italic), maxLines: 3, overflow: TextOverflow.ellipsis),
           ),
           const SizedBox(height: 8),
@@ -290,28 +288,56 @@ class DashboardScreen extends ConsumerWidget {
       child: Container(height: height, width: double.infinity, decoration: BoxDecoration(color: AppColors.bgCard, borderRadius: BorderRadius.circular(12))));
   }
 
-  void _showScenarioSheet(BuildContext context) async {
+  void _showScenarioSheet(BuildContext context, WidgetRef ref) async {
+    final apiService = ref.read(apiServiceProvider);
     try {
-      final response = await http.get(Uri.parse('${ApiEndpoints.baseUrl}${ApiEndpoints.listScenarios}'));
-      if (response.statusCode != 200) throw Exception('API error');
-      final data = jsonDecode(response.body);
-      final scenarios = List<Map<String, dynamic>>.from(data['scenarios'] ?? []);
+      final scenarios = await apiService.listScenarios();
       if (!context.mounted) return;
       showModalBottomSheet(context: context, backgroundColor: AppColors.bgCard, shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
         builder: (ctx) => Padding(padding: const EdgeInsets.all(20),
           child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
             Text('TRIGGER SCENARIO', style: GoogleFonts.spaceGrotesk(fontSize: 18, fontWeight: FontWeight.w700, color: AppColors.textPrimary)),
+            const SizedBox(height: 4),
+            Text('Select a crisis scenario to activate the agent pipeline', style: GoogleFonts.inter(fontSize: 12, color: AppColors.textSecondary)),
             const SizedBox(height: 16),
-            ...scenarios.map((s) => ListTile(
-              title: Text(s['scenario_name'] ?? '', style: const TextStyle(color: AppColors.textPrimary)),
-              subtitle: Text(s['description'] ?? '', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
-              trailing: const Icon(Icons.play_arrow, color: AppColors.accentBlue),
-              onTap: () async {
-                Navigator.pop(ctx);
-                await http.post(Uri.parse('${ApiEndpoints.baseUrl}${ApiEndpoints.triggerScenario}/${s['scenario_id']}'));
-                if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Scenario "${s['scenario_name']}" activated!'), backgroundColor: AppColors.accentBlue));
-              },
-            )),
+            if (scenarios.isEmpty)
+              Padding(padding: const EdgeInsets.all(16),
+                child: Text('No scenarios available. Is the backend running?', style: GoogleFonts.inter(fontSize: 13, color: AppColors.severityCritical)))
+            else
+              ...scenarios.map((s) => ListTile(
+                leading: Text(_scenarioEmoji(s['crisis_type'] ?? ''), style: const TextStyle(fontSize: 24)),
+                title: Text(s['scenario_name'] ?? '', style: const TextStyle(color: AppColors.textPrimary)),
+                subtitle: Text(s['description'] ?? '', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
+                trailing: const Icon(Icons.play_arrow, color: AppColors.accentBlue),
+                onTap: () async {
+                  Navigator.pop(ctx);
+                  final result = await apiService.triggerScenario(s['scenario_id'] ?? '');
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(result != null ? 'Scenario "${s['scenario_name']}" activated!' : 'Failed to trigger scenario'),
+                      backgroundColor: result != null ? AppColors.accentBlue : AppColors.severityCritical,
+                    ));
+                  }
+                },
+              )),
+            const SizedBox(height: 8),
+            // Seed Phase 3 Demo Data button
+            SizedBox(width: double.infinity,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(backgroundColor: AppColors.accentCyan, foregroundColor: Colors.black),
+                icon: const Icon(Icons.science), label: const Text('SEED DEMO DATA (PHASE 3)'),
+                onPressed: () async {
+                  Navigator.pop(ctx);
+                  final result = await apiService.seedPhase3();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(result != null ? 'Phase 3 demo data seeded!' : 'Failed to seed demo data'),
+                      backgroundColor: result != null ? AppColors.statusAvailable : AppColors.severityCritical,
+                    ));
+                  }
+                },
+              ),
+            ),
             const SizedBox(height: 8),
             SizedBox(width: double.infinity,
               child: OutlinedButton.icon(
@@ -319,8 +345,13 @@ class DashboardScreen extends ConsumerWidget {
                 icon: const Icon(Icons.refresh), label: const Text('RESET SYSTEM'),
                 onPressed: () async {
                   Navigator.pop(ctx);
-                  await http.post(Uri.parse('${ApiEndpoints.baseUrl}${ApiEndpoints.resetSimulation}'));
-                  if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('System reset to monitoring baseline'), backgroundColor: AppColors.statusAvailable));
+                  final success = await apiService.resetSimulation();
+                  if (context.mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                      content: Text(success ? 'System reset to monitoring baseline' : 'Failed to reset'),
+                      backgroundColor: success ? AppColors.statusAvailable : AppColors.severityCritical,
+                    ));
+                  }
                 },
               ),
             ),
@@ -328,7 +359,24 @@ class DashboardScreen extends ConsumerWidget {
         ),
       );
     } catch (e) {
-      if (context.mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Cannot reach server: $e'), backgroundColor: AppColors.severityCritical));
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('Cannot reach backend server. Start it with: uvicorn main:app --host 0.0.0.0 --port 8000'),
+          backgroundColor: AppColors.severityCritical,
+        ));
+      }
+    }
+  }
+
+  String _scenarioEmoji(String crisisType) {
+    switch (crisisType) {
+      case 'urban_flooding': return '🌊';
+      case 'road_accident': return '🚗';
+      case 'heatwave': return '🌡️';
+      case 'infrastructure_failure': return '⚡';
+      case 'earthquake': return '🏚️';
+      case 'landslide': return '⛰️';
+      default: return '⚠️';
     }
   }
 }

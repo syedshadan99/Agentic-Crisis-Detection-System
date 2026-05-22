@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 class AppColors {
   // Background hierarchy
@@ -50,12 +51,45 @@ class FirebasePaths {
   static const String agentLogs      = 'agent_logs';
   static const String outcomeMetrics = 'outcome_metrics';
   static const String signalFeed     = 'signal_feed/recent_signals';
+  static const String dispatchTickets = 'dispatch_tickets';
+  static const String monitoringCycles = 'monitoring_cycles';
 }
 
 class ApiEndpoints {
-  static const String baseUrl            = 'http://10.0.2.2:8000'; // Android emulator localhost
+  /// Resolves the correct base URL depending on the platform:
+  ///  - Android Emulator → 10.0.2.2 (special alias for host loopback)
+  ///  - Chrome / Web      → localhost
+  static String get baseUrl {
+    if (kIsWeb) {
+      return 'http://localhost:8000';
+    }
+    // Android emulator
+    return 'http://10.0.2.2:8000';
+  }
+
+  // Simulation
   static const String triggerScenario    = '/api/simulation/trigger';
   static const String resetSimulation    = '/api/simulation/reset';
   static const String simulationStatus   = '/api/simulation/status';
   static const String listScenarios      = '/api/simulation/scenarios';
+  static const String seedPhase3         = '/api/simulation/seed-phase3';
+
+  // Signals
+  static const String allSignals         = '/api/signals/all';
+  static const String socialSignals      = '/api/signals/social';
+  static const String weatherSignals     = '/api/signals/weather';
+  static const String trafficSignals     = '/api/signals/traffic';
+
+  // Crisis
+  static const String activeCrises       = '/api/crisis/active';
+  static const String injectCrisis       = '/api/crisis/inject';
+  static const String resolveCrisis      = '/api/crisis/resolve'; // /{crisis_id}
+  static const String escalationCheck    = '/api/crisis/escalation-check'; // /{crisis_id}
+
+  // Units
+  static const String availableUnits     = '/api/units/available';
+  static const String dispatchUnit       = '/api/units/dispatch';
+
+  // Dispatch tickets
+  static const String dispatchTickets    = '/api/dispatch/tickets';
 }

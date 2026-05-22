@@ -1,94 +1,196 @@
 # CIRO — Crisis Intelligence & Response Orchestrator
-**Pakistan National Emergency & Disaster Response System**
-*Google Antigravity Hackathon — Challenge 3*
+### Pakistan National Emergency Response AI System
+#### Antigravity Hackathon Submission
 
 ---
 
-## System Architecture
+## 🚀 Quick Start (2 Steps)
 
-CIRO uses a 4-layer architecture:
-1. **Signal Layer** (FastAPI Mock Server) — generates social media, weather, and traffic signals
-2. **Intelligence Layer** (Google Antigravity) — 4-agent reasoning pipeline
-3. **State Layer** (Firebase Realtime Database) — single source of truth for all system state
-4. **Presentation Layer** (Flutter Mobile App) — real-time coordinator and field team interface
-
-See `/docs/architecture_diagram.png` for visual overview.
-
-## Google Antigravity Usage
-
-Antigravity serves as the core orchestration brain via its Manager Surface:
-
-| Agent | Role | Input | Output |
-|---|---|---|---|
-| The Sentinel | Signal ingestion & Roman Urdu normalization | FastAPI /signals/all | SignalBundle JSON |
-| The Analyst | Crisis detection & severity reasoning | SignalBundle | CrisisProfile JSON |
-| The Commander | Response action planning | CrisisProfile | ActionPlan JSON |
-| The Dispatcher | Execution simulation & Firebase writes | ActionPlan | ExecutionLog JSON |
-
-Agent prompts are in `/antigravity/`. Combined Agent Trace log exported as artifact.
-
-## Tools & APIs Used
-
-| Tool | Version | Purpose |
-|---|---|---|
-| Google Antigravity | Latest | Multi-agent orchestration |
-| Python / FastAPI | 3.11 / 0.111 | Mock signal server |
-| Firebase Realtime Database | Latest | Real-time state sync |
-| Flutter | 3.22+ | Mobile application |
-| Google Maps Flutter | 2.7.0 | Crisis & unit mapping |
-| Firebase Admin SDK | 6.5.0 | Agent→Firebase writes |
-
-## How to Run
-
-### 1. Start the Mock Signal Server
+### Step 1 — Start the Backend
 ```bash
+# Navigate to the backend folder
 cd ciro/backend
+
+# Option A: Double-click start_backend.bat   (Windows)
+# Option B: Run manually
 pip install -r requirements.txt
-cp .env.example .env  # add your Firebase Database URL
-uvicorn main:app --reload --port 8000
+python -m uvicorn main:app --host 0.0.0.0 --port 8000
+
+# Verify: Open http://localhost:8000/docs in browser
 ```
 
-### 2. Initialize Firebase
-- Create Firebase project at console.firebase.google.com
-- Enable Realtime Database
-- Download serviceAccountKey.json → place in backend/firebase_config/
-- Run reset: `POST http://localhost:8000/api/simulation/reset`
+### Step 2 — Run the Flutter App
 
-### 3. Build and Run Flutter App
+**Android Emulator (Android Studio):**
 ```bash
 cd ciro/flutter_app
-flutter pub get
-flutterfire configure  # connect to your Firebase project
-flutter run
+flutter run -d emulator-5554    # or your emulator name
 ```
 
-### 4. Run Antigravity Pipeline
-- Open Antigravity Manager Surface
-- Load agent prompts from /antigravity/ folder
-- Trigger scenario via Flutter app or API
-- Execute Manager pipeline
+**Chrome / Web:**
+```bash
+cd ciro/flutter_app
+flutter run -d chrome
+```
 
-## Assumptions
+---
 
-1. All signal data is simulated via FastAPI mock server — no real social media scraping
-2. Rescue 1122 / PDMA unit positions are mock coordinates representing real Islamabad bases
-3. Traffic rerouting is visual simulation — not integrated with actual NHA/CDA systems
-4. Weather data from Pakistan Meteorological Department is mocked
-5. "Dispatch" simulation moves unit coordinates to midpoint toward destination — not real GPS tracking
-6. Roman Urdu normalization is handled by Sentinel agent's LLM reasoning, not a custom NLP model
-7. Firebase writes by Dispatcher simulate what a real government API integration would do
-8. SMS alerts are simulated — no real telecom integration
+## 🏗️ Project Structure
 
-## Agent Trace Logs
+```
+ciro/
+├── backend/                    ← FastAPI signal server (Python)
+│   ├── main.py                 ← Server entrypoint (port 8000)
+│   ├── start_backend.bat       ← One-click startup for Windows
+│   ├── requirements.txt        ← Python dependencies
+│   ├── routers/                ← API route handlers
+│   │   ├── signals.py          ← GET /api/signals/* (social, weather, traffic)
+│   │   ├── crisis.py           ← POST/GET /api/crisis/*
+│   │   ├── units.py            ← GET /api/units/available, POST /dispatch
+│   │   ├── simulation.py       ← POST /api/simulation/trigger, /reset, /seed-phase3
+│   │   └── dispatch.py         ← GET /api/dispatch/tickets
+│   ├── services/
+│   │   ├── firebase_service.py ← Firebase Admin SDK (with fallback mock)
+│   │   ├── signal_generator.py ← Crisis signal generation engine
+│   │   ├── scenario_loader.py  ← Loads scenario JSON files
+│   │   └── crisis_escalation_engine.py
+│   ├── models/                 ← Pydantic models
+│   ├── scenarios/              ← 7 crisis scenario JSON files
+│   └── firebase_config/
+│       └── serviceAccountKey.json  ← Firebase Admin credentials
+│
+├── flutter_app/                ← Flutter mobile + web app
+│   ├── lib/
+│   │   ├── main.dart           ← App entry, Firebase init, ProviderScope
+│   │   ├── firebase_options.dart ← Multi-platform Firebase config
+│   │   ├── core/
+│   │   │   ├── constants.dart  ← Platform-aware API URL + Firebase paths
+│   │   │   └── theme.dart      ← App theme
+│   │   ├── models/             ← CrisisModel, UnitModel, AlertModel
+│   │   ├── providers/          ← Riverpod providers (Firebase streams + API)
+│   │   ├── services/
+│   │   │   ├── firebase_service.dart ← Firebase RTD streams
+│   │   │   └── api_service.dart      ← FastAPI HTTP client
+│   │   └── screens/            ← 7 screens
+│   │       ├── splash_screen.dart
+│   │       ├── dashboard_screen.dart ← Main HQ with scenario trigger
+│   │       ├── crisis_detail_screen.dart
+│   │       ├── map_screen.dart
+│   │       ├── unit_tracker_screen.dart
+│   │       ├── alert_feed_screen.dart
+│   │       └── agent_logs_screen.dart
+│   ├── android/                ← Android config (internet permissions)
+│   └── web/                    ← Web config (Firebase JS SDK)
+│
+└── antigravity/                ← Agent prompt definitions
+    ├── agent_1_sentinel_prompt.md
+    ├── agent_2_analyst_prompt.md
+    ├── agent_3_commander_prompt.md
+    ├── agent_4_dispatcher_prompt.md
+    ├── manager_orchestration.md
+    └── tool_definitions.json
+```
 
-See `/docs/agent_trace_logs/CIRO_Agent_Trace_[timestamp].md` for full reasoning export.
-Exported directly from Antigravity workspace artifacts.
+---
 
-## Demo Scenarios
+## 🌐 API Endpoints (Backend)
 
-| Scenario | Trigger Command | Primary Unit | Alert Type |
-|---|---|---|---|
-| G-10 Urban Flood | `urban_flood_g10` | 1122-ISB-04 (Flood) | 🚨 HIGH FLOOD |
-| M-2 Road Accident | `road_accident_m2` | 1122-ISB-02 (Medical) | 🚨 CRITICAL ACCIDENT |
-| Lahore Heatwave | `heatwave_lahore` | 1122-ISB-02 (Medical) | 🌡️ CRITICAL HEAT |
-| I-8 Transformer | `power_failure_i8` | 1122-ISB-03 (Fire) | ⚡ MEDIUM INFRA |
+| Method | Endpoint | Description |
+|--------|----------|-------------|
+| GET | `/` | Server status |
+| GET | `/docs` | Interactive Swagger UI |
+| GET | `/api/simulation/scenarios` | List 7 crisis scenarios |
+| POST | `/api/simulation/trigger/{id}` | Activate a crisis scenario |
+| POST | `/api/simulation/seed-phase3` | Seed complete demo data to Firebase |
+| POST | `/api/simulation/reset` | Reset to monitoring baseline |
+| GET | `/api/signals/all` | All signals (social + weather + traffic) |
+| GET | `/api/signals/social` | Social media mock signals |
+| GET | `/api/signals/weather` | Weather alerts (real Open-Meteo + mock) |
+| GET | `/api/signals/traffic` | Traffic data |
+| GET | `/api/crisis/active` | Active crises from Firebase |
+| POST | `/api/crisis/inject` | Manually inject a crisis |
+| GET | `/api/units/available` | 5 rescue units with status |
+| POST | `/api/units/dispatch` | Dispatch a unit |
+| GET | `/api/dispatch/tickets` | Dispatch tickets from Firebase |
+
+---
+
+## 🤖 AI Agent Pipeline (Antigravity)
+
+The system uses **4 sequential AI agents** powered by Google Antigravity:
+
+```
+Signal Injected → SENTINEL → ANALYST → COMMANDER → DISPATCHER
+                 (Detect)   (Score)   (Plan)      (Execute)
+```
+
+1. **Sentinel Agent** — Ingests signals, resolves Roman Urdu location references, detects anomaly clusters
+2. **Analyst Agent** — Scores crisis severity (5-dimension model), estimates casualties, predicts T+15/T+30/T+60 timeline
+3. **Commander Agent** — Generates response plan, selects Rescue 1122 units, creates authority notifications
+4. **Dispatcher Agent** — Executes via Firebase: dispatches units, broadcasts trilingual alerts (English/Urdu/Roman Urdu)
+
+**Manager** — Orchestrates the full pipeline, autonomous monitoring every 90 seconds.
+
+---
+
+## 📱 Flutter App Features
+
+- **Dashboard** — Live crisis feed, unit status grid, system mode indicator, scenario trigger FAB
+- **Crisis Detail** — Full crisis profile with severity, impact assessment, prediction timeline, agent reasoning
+- **Live Map** — Google Maps with unit positions and crisis markers
+- **Unit Tracker** — Real-time Rescue 1122 (4 teams) + PDMA status
+- **Alert Feed** — Emergency broadcasts in English + Urdu with acknowledge
+- **Agent Logs** — Live log stream of all 4 agents, filterable by agent name
+
+---
+
+## 🔧 Platform URL Auto-Detection
+
+| Platform | API URL | Reason |
+|----------|---------|--------|
+| Android Emulator | `http://10.0.2.2:8000` | Android emulator loopback |
+| Chrome / Web | `http://localhost:8000` | Standard localhost |
+
+Handled automatically in `constants.dart` using `kIsWeb` — no manual config needed.
+
+---
+
+## 🎬 Demo Flow
+
+1. Start backend: `cd ciro/backend && start_backend.bat`
+2. Launch app: `flutter run -d chrome` or `flutter run -d emulator-5554`
+3. Dashboard shows "All Clear — Monitoring"
+4. Tap **TRIGGER** button → Select scenario **"Urban Flood — G-10 Islamabad"**
+5. OR tap **SEED DEMO DATA (PHASE 3)** for instant full Firebase data
+6. Dashboard live-updates showing active crisis from Firebase Realtime DB
+7. Agent Logs screen shows Sentinel → Analyst → Commander → Dispatcher pipeline
+8. Units screen shows dispatched Rescue 1122 teams with ETA
+9. Alerts screen shows trilingual emergency broadcasts
+
+---
+
+## 📋 Crisis Scenarios
+
+| ID | Scenario | Severity |
+|----|----------|----------|
+| `urban_flood_g10` | Urban Flood — G-10 Islamabad | HIGH |
+| `road_accident_m2` | Multi-Vehicle Accident — M-2 Motorway | CRITICAL |
+| `earthquake_rawalpindi` | Earthquake — Rawalpindi 5.8M | CRITICAL |
+| `heatwave_lahore` | Extreme Heatwave — Lahore | CRITICAL |
+| `hospital_overload` | Hospital Capacity Crisis — PIMS | HIGH |
+| `power_failure_i8` | Infrastructure Failure — I-8 Grid | MEDIUM |
+| `landslide_murree` | Landslide — Murree-Islamabad Road | HIGH |
+
+---
+
+## 🔥 Firebase
+
+- **Project**: `agentic-crisis-detection`
+- **Database**: `https://agentic-crisis-detection-default-rtdb.firebaseio.com`
+- Backend writes via Admin SDK (serviceAccountKey.json included)
+- Flutter reads via `firebase_database` streams (Riverpod)
+- Real-time data flow: Backend → Firebase RTD → Flutter Streams → UI
+
+---
+
+*Built for the Antigravity Hackathon — Google Gemini + FastAPI + Flutter + Firebase*
